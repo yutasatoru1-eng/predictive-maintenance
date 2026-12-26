@@ -4,6 +4,8 @@ Real-time failure prediction on simulated machine sensors (work in progress).
 
 ## Run
 
+    docker run -d --name kafka -p 9092:9092 apache/kafka:latest
+    pip install -r requirements.txt
     python simulator.py
 
 ## Roadmap

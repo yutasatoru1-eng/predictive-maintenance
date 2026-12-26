@@ -1,6 +1,14 @@
+import json
+from kafka import KafkaProducer
 import random
 import time
 from datetime import datetime
+
+
+producer = KafkaProducer(
+    bootstrap_servers="localhost:9092",
+    value_serializer=lambda r: json.dumps(r).encode("utf-8"),
+)
 
 wear = 0.0  # 0 = new machine, 1 = broken
 
@@ -15,6 +23,8 @@ while wear < 1:
         "pressure": round(8 - 3 * wear + random.gauss(0, 0.1), 2),
     }
     print(reading)
+    producer.send("sensors", reading)
     time.sleep(1)
 
 print("Machine M1 failed")
+producer.flush()
