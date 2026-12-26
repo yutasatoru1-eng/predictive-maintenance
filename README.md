@@ -4,9 +4,12 @@ Real-time failure prediction on simulated machine sensors (work in progress).
 
 ## Run
 
-    docker run -d --name kafka -p 9092:9092 apache/kafka:latest
+    Create a `.env` file containing `POSTGRES_PASSWORD=your-password`, then:
+
+    docker compose up -d
     pip install -r requirements.txt
-    python simulator.py
+    python consumer.py    # terminal 1
+    python simulator.py   # terminal 2
 
 ## Roadmap
 
