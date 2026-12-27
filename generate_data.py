@@ -1,5 +1,12 @@
 import csv
 import random
+import sys
+
+# "python generate_data.py --heavy-load" imitates machines that now work harder:
+# they really run hotter and vibrate more
+heavy_load = "--heavy-load" in sys.argv
+extra_heat = 5 if heavy_load else 0
+extra_vibration = 2 if heavy_load else 0
 
 rows = []
 
@@ -13,8 +20,8 @@ for machine in range(500):
         life.append([
             machine,
             len(life) + 1,  # running time
-            round(60 + 30 * wear + random.gauss(0, 1), 1),
-            round(2 + 5 * wear**2 + random.gauss(0, 0.2), 2),
+            round(60 + 30 * wear + extra_heat + random.gauss(0, 1), 1),
+            round(2 + 5 * wear**2 + extra_vibration + random.gauss(0, 0.2), 2),
             round(8 - 3 * wear + random.gauss(0, 0.1), 2),
         ])
 

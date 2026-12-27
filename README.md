@@ -18,6 +18,22 @@ Real-time failure prediction on simulated machine sensors (work in progress).
     python simulator.py --drift      # imitates a sensor that reads 5 degrees too high
     python drift.py                  # temperature: DRIFT
 
+### Retrain after a real change
+
+Drift has two causes: a broken sensor (repair it) or machines that really changed
+(retrain). A person decides, then `retrain.py` keeps the new model only if it is
+clearly better on machines it never saw.
+
+    python generate_data.py --heavy-load    # new data: machines now work harder
+    python retrain.py                       # compares the old and new models
+    docker compose up -d --build api        # serves the new model locally
+
+To go back to the original model:
+
+    python generate_data.py
+    python train_model.py
+    docker compose up -d --build api
+
 ### Run only the API, from the published image
 
     docker run --rm -p 8000:8000 ghcr.io/yutasatoru1-eng/predictive-maintenance-api:latest
@@ -32,7 +48,7 @@ Then open http://localhost:8000/docs.
 - [x] Dashboard, Docker Compose, CI
 - [x] CD: publish the API image
 - [x] Drift detection
-- [ ] Automatic retraining
+- [x] Retraining, approved by a person
 - [ ] Kubernetes, Terraform, monitoring
 
 ![alt text](image-2.png)
