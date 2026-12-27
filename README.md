@@ -16,6 +16,8 @@ Real-time failure prediction on simulated machine sensors (work in progress).
 - [x] Sensor simulator
 - [x] Kafka and database
 - [x] Failure model and API
-- [ ] Dashboard, Docker Compose, CI/CD
+- [x] Dashboard, Docker Compose, CI/CD
 - [ ] Drift detection and retraining
 - [ ] Kubernetes, Terraform, monitoring
+
+![alt text](image-2.png)
