@@ -7,3 +7,5 @@ scikit-learn
 catboost
 fastapi
 uvicorn
+streamlit
+requests
