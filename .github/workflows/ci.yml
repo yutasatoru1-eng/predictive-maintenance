@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install libraries
+        run: pip install -r requirements-ci.txt
+      - name: Generate data and train the model
+        run: |
+          python generate_data.py
+          python train_model.py
+      - name: Run tests
+        run: pytest -v
+      - name: Build the API image
+        run: docker build -t predictive-maintenance-api .
