@@ -29,3 +29,10 @@ def test_worn_machine_raises_alert():
 def test_missing_value_is_rejected():
     response = client.post("/predict", json={"temperature": 70})
     assert response.status_code == 422
+
+
+def test_predictions_are_counted():
+    predict(89, 6.8, 5.1)
+    metrics = client.get("/metrics/").text
+    assert "predictions_total" in metrics
+    assert "alerts_total" in metrics

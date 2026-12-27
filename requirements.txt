@@ -7,5 +7,6 @@ scikit-learn
 catboost
 fastapi
 uvicorn
+prometheus-client
 streamlit
 requests

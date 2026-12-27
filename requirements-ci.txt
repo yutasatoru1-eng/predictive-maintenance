@@ -2,5 +2,6 @@ pandas
 scikit-learn
 catboost
 fastapi
+prometheus-client
 pytest
 httpx

@@ -34,6 +34,11 @@ To go back to the original model:
     python train_model.py
     docker compose up -d --build api
 
+### Monitoring
+
+`docker compose up -d` also starts Prometheus and Grafana. Open http://localhost:3000
+(first login: admin / admin) and choose the "Predictive Maintenance API" dashboard.
+
 ### Run only the API, from the published image
 
     docker run --rm -p 8000:8000 ghcr.io/yutasatoru1-eng/predictive-maintenance-api:latest
@@ -49,6 +54,7 @@ Then open http://localhost:8000/docs.
 - [x] CD: publish the API image
 - [x] Drift detection
 - [x] Retraining, approved by a person
-- [ ] Kubernetes, Terraform, monitoring
+- [x] Monitoring with Prometheus and Grafana
+- [ ] Kubernetes, Terraform
 
 ![alt text](image-2.png)
