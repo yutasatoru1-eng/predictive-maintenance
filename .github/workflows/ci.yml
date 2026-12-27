@@ -1,9 +1,16 @@
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+  packages: write  # needed to publish the image
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/predictive-maintenance-api
 
 jobs:
   test:
@@ -22,4 +29,19 @@ jobs:
       - name: Run tests
         run: pytest -v
       - name: Build the API image
-        run: docker build -t predictive-maintenance-api .
+        run: docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
+      - name: Check that the container answers
+        run: |
+          docker run -d --name api -p 8000:8000 "$IMAGE:latest"
+          curl --fail --silent --show-error --max-time 10 \
+            --retry 15 --retry-delay 2 --retry-all-errors \
+            -H "Content-Type: application/json" \
+            -d '{"temperature": 89, "vibration": 6.8, "pressure": 5.1}' \
+            http://localhost:8000/predict || { docker logs api; exit 1; }
+      # Publish only from main, never from a pull request
+      - name: Log in to GitHub's container registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Publish the API image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push --all-tags "$IMAGE"
