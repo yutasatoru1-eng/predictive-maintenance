@@ -20,4 +20,4 @@ Real-time failure prediction on simulated machine sensors (work in progress).
 - [ ] Drift detection and retraining
 - [ ] Kubernetes, Terraform, monitoring
 
-![alt text](image-2.png)
+
