@@ -5,3 +5,5 @@ training_data.csv
 .terraform/
 *.tfstate
 *.tfstate.*
+node_modules/
+frontend/dist/

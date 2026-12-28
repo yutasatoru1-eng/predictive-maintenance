@@ -3,5 +3,6 @@ scikit-learn
 catboost
 fastapi
 prometheus-client
+psycopg2-binary
 pytest
 httpx

@@ -2,3 +2,4 @@ fastapi
 uvicorn
 catboost
 prometheus-client
+psycopg2-binary

@@ -28,6 +28,14 @@ jobs:
           python train_model.py
       - name: Run tests
         run: pytest -v
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Build the front end
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
       - name: Build the API image
         run: docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
       - name: Check that the container answers

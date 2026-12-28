@@ -19,6 +19,8 @@ flowchart LR
     consumer --> db[(PostgreSQL)]
     db --> dashboard[Streamlit dashboard]
     dashboard <-->|prediction| api[FastAPI + CatBoost]
+    db --> api
+    api <--> web[React web page]
     api --> prometheus[Prometheus]
     prometheus --> grafana[Grafana]
     db --> drift[Drift check]
@@ -29,7 +31,8 @@ flowchart LR
 | `simulator.py` | Sends temperature, vibration and pressure every second until the machine fails |
 | Kafka | Carries the readings and keeps them if a reader stops |
 | `consumer.py` | Saves the readings in PostgreSQL |
-| `api.py` | Serves the model: sensor values in, failure probability out |
+| `api.py` | Serves the model and the latest readings |
+| `frontend/` | React web page: status, live charts and alert |
 | `dashboard.py` | Shows the machine's status live |
 | `drift.py` | Checks that recent readings still look like the training data |
 | `retrain.py` | Trains a new model and keeps it only if it is clearly better |
@@ -65,9 +68,16 @@ Start these in three terminals:
     streamlit run dashboard.py
     python simulator.py
 
+For the React web page (needs Node.js 22.12 or newer), in a fourth terminal:
+
+    cd frontend
+    npm install
+    npm run dev
+
 | Page | Address |
 |---|---|
-| Dashboard | http://localhost:8501 |
+| React web page | http://localhost:5173 |
+| Streamlit dashboard | http://localhost:8501 |
 | API | http://localhost:8000/docs |
 | Grafana (first login: admin / admin) | http://localhost:3000 |
 
@@ -78,7 +88,7 @@ To try only the API, use the published image:
 ## CI/CD
 
 On each push to `main`, GitHub Actions generates the data, trains the model, runs the
-tests, builds the API image and checks that the container answers. Only then does it
+tests, builds the front end and the API image and checks that the container answers. Only then does it
 publish the image to GitHub Container Registry.
 
 ## Monitoring

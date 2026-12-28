@@ -36,3 +36,9 @@ def test_predictions_are_counted():
     metrics = client.get("/metrics/").text
     assert "predictions_total" in metrics
     assert "alerts_total" in metrics
+
+
+def test_readings_without_a_database(monkeypatch):
+    monkeypatch.setenv("DB_HOST", "localhost")
+    monkeypatch.setenv("DB_PORT", "1")  # nothing listens here
+    assert client.get("/readings").status_code == 503

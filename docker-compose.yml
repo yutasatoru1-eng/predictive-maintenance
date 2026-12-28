@@ -1,6 +1,10 @@
 services:
   api:
     build: .
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "8000:8000"
   kafka:
