@@ -2,3 +2,6 @@ __pycache__
 .venv
 .env
 training_data.csv
+.terraform/
+*.tfstate
+*.tfstate.*

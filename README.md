@@ -48,6 +48,16 @@ To go back to the original model:
 Then open http://localhost:8001/docs. Kubernetes keeps 2 copies running and replaces
 any that stops. `kubectl delete -f k8s/` removes everything.
 
+### Or create it with Terraform
+
+    cd terraform
+    terraform init
+    terraform plan      # shows what will change
+    terraform apply     # does it
+    terraform destroy   # removes it
+
+This runs on the local Docker Desktop cluster, in its own namespace.
+
 ### Run only the API, from the published image
 
     docker run --rm -p 8000:8000 ghcr.io/yutasatoru1-eng/predictive-maintenance-api:latest
@@ -65,6 +75,6 @@ Then open http://localhost:8000/docs.
 - [x] Retraining, approved by a person
 - [x] Monitoring with Prometheus and Grafana
 - [x] Kubernetes
-- [ ] Terraform
+- [x] Terraform
 
 
