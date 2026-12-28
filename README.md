@@ -1,80 +1,144 @@
 # Predictive Maintenance Platform
 
-Real-time failure prediction on simulated machine sensors (work in progress).
+[![CI/CD](https://github.com/yutasatoru1-eng/predictive-maintenance/actions/workflows/ci.yml/badge.svg)](https://github.com/yutasatoru1-eng/predictive-maintenance/actions/workflows/ci.yml)
 
-## Run
+Machines usually show signs before they break. This project streams sensor readings,
+predicts whether a machine is about to fail, and shows an alert before it does.
 
-    Create a `.env` file containing `POSTGRES_PASSWORD=your-password`, then:
+The sensor data is simulated. The goal is to practise the whole path of a machine
+learning system: streaming, model, API, automated delivery and monitoring.
 
-    docker compose up -d
+![Dashboard showing an alert on a worn machine](docs/streamlit.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    simulator[Simulator] --> kafka[Kafka]
+    kafka --> consumer[Consumer]
+    consumer --> db[(PostgreSQL)]
+    db --> dashboard[Streamlit dashboard]
+    dashboard <-->|prediction| api[FastAPI + CatBoost]
+    api --> prometheus[Prometheus]
+    prometheus --> grafana[Grafana]
+    db --> drift[Drift check]
+```
+
+| Part | Role |
+|---|---|
+| `simulator.py` | Sends temperature, vibration and pressure every second until the machine fails |
+| Kafka | Carries the readings and keeps them if a reader stops |
+| `consumer.py` | Saves the readings in PostgreSQL |
+| `api.py` | Serves the model: sensor values in, failure probability out |
+| `dashboard.py` | Shows the machine's status live |
+| `drift.py` | Checks that recent readings still look like the training data |
+| `retrain.py` | Trains a new model and keeps it only if it is clearly better |
+| Prometheus and Grafana | Watch the API: status, predictions and alerts |
+
+## Results
+
+The model predicts whether a machine has 10 readings or fewer left. Of 500
+simulated machine lives, 400 train it and the other 100 test it.
+
+| Method | Precision | Recall |
+|---|---|---|
+| Simple rule: temperature above 80 | 0.36 | 1.00 |
+| CatBoost model | 0.80 | 0.74 |
+
+The rule catches every dangerous reading but is wrong about two times out of three. The model's
+alerts are far more reliable, but it misses about one dangerous reading in four. These
+numbers come from one run and change a little each time, because the data is random.
+
+## Run it
+
+You need Docker and Python 3.12. Create a `.env` file containing
+`POSTGRES_PASSWORD=your-password`, then:
+
     pip install -r requirements.txt
-    python consumer.py    # terminal 1
-    python simulator.py   # terminal 2
-
-### Check for drift
-
-    python generate_data.py          # creates training_data.csv, needed once
-    python drift.py                  # after a normal run: ok
-    python simulator.py --drift      # imitates a sensor that reads 5 degrees too high
-    python drift.py                  # temperature: DRIFT
-
-### Retrain after a real change
-
-Drift has two causes: a broken sensor (repair it) or machines that really changed
-(retrain). A person decides, then `retrain.py` keeps the new model only if it is
-clearly better on machines it never saw.
-
-    python generate_data.py --heavy-load    # new data: machines now work harder
-    python retrain.py                       # compares the old and new models
-    docker compose up -d --build api        # serves the new model locally
-
-To go back to the original model:
-
     python generate_data.py
     python train_model.py
-    docker compose up -d --build api
+    docker compose up -d --build
 
-### Monitoring
+Start these in three terminals:
 
-`docker compose up -d` also starts Prometheus and Grafana. Open http://localhost:3000
-(first login: admin / admin) and choose the "Predictive Maintenance API" dashboard.
+    python consumer.py
+    streamlit run dashboard.py
+    python simulator.py
 
-### Run the API on Kubernetes
+| Page | Address |
+|---|---|
+| Dashboard | http://localhost:8501 |
+| API | http://localhost:8000/docs |
+| Grafana (first login: admin / admin) | http://localhost:3000 |
 
-    kubectl apply -f k8s/
-    kubectl get pods
-    kubectl port-forward service/api 8001:8000
-
-Then open http://localhost:8001/docs. Kubernetes keeps 2 copies running and replaces
-any that stops. `kubectl delete -f k8s/` removes everything.
-
-### Or create it with Terraform
-
-    cd terraform
-    terraform init
-    terraform plan      # shows what will change
-    terraform apply     # does it
-    terraform destroy   # removes it
-
-This runs on the local Docker Desktop cluster, in its own namespace.
-
-### Run only the API, from the published image
+To try only the API, use the published image:
 
     docker run --rm -p 8000:8000 ghcr.io/yutasatoru1-eng/predictive-maintenance-api:latest
 
-Then open http://localhost:8000/docs.
+## CI/CD
 
-## Roadmap
+On each push to `main`, GitHub Actions generates the data, trains the model, runs the
+tests, builds the API image and checks that the container answers. Only then does it
+publish the image to GitHub Container Registry.
 
-- [x] Sensor simulator
-- [x] Kafka and database
-- [x] Failure model and API
-- [x] Dashboard, Docker Compose, CI
-- [x] CD: publish the API image
-- [x] Drift detection
-- [x] Retraining, approved by a person
-- [x] Monitoring with Prometheus and Grafana
-- [x] Kubernetes
-- [x] Terraform
+## Monitoring
 
+![Grafana dashboard of the API](docs/grafana.png)
 
+## Drift and retraining
+
+Drift means the live data no longer looks like the training data. `drift.py` compares
+readings at the same pressure, because 80 degrees is normal on a worn machine but
+strange on a new one.
+
+    python simulator.py --drift         # a sensor that reads 5 degrees too high
+    python simulator.py --heavy-load    # a machine that really works harder
+    python drift.py                     # checks the last 50 readings
+
+| Situation | Temperature | Vibration | What to do |
+|---|---|---|---|
+| Normal | ok | ok | Nothing |
+| Broken temperature sensor | DRIFT | ok | Repair the sensor |
+| Heavier load | DRIFT | DRIFT | Retrain the model |
+
+A person decides, because retraining on a broken sensor would teach the model wrong
+numbers. To retrain for the heavier load:
+
+    python generate_data.py --heavy-load
+    python retrain.py
+    docker compose up -d --build api
+
+To go back, run `generate_data.py` and `train_model.py`, then rebuild the API again.
+
+## Kubernetes and Terraform
+
+Both run the API on a local cluster, such as the one in Docker Desktop. Kubernetes
+keeps two copies running and replaces any that stops.
+
+With kubectl:
+
+    kubectl apply -f k8s/
+    kubectl port-forward service/api 8001:8000
+    kubectl delete -f k8s/
+
+Or with Terraform, in a separate namespace:
+
+    cd terraform
+    terraform init
+    terraform plan
+    terraform apply
+    terraform destroy
+
+## Limits
+
+- The data is simulated, so the results say nothing about real machines.
+- Only one machine is simulated live.
+- The drift check uses pressure as its reference, so a broken pressure sensor would
+  make the other two look wrong.
+- A retrained model runs locally only. The pipeline always trains on the normal data.
+- Only the API runs on Kubernetes, on a single computer.
+
+## Next steps
+
+- Test the approach on a public dataset, such as NASA's turbofan engine data
+- Follow several machines at once
