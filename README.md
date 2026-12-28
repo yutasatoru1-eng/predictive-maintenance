@@ -68,18 +68,20 @@ Start these in three terminals:
     streamlit run dashboard.py
     python simulator.py
 
-For the React web page (needs Node.js 22.12 or newer), in a fourth terminal:
+| Page | Address |
+|---|---|
+| React web page | http://localhost:8080 |
+| Streamlit dashboard | http://localhost:8501 |
+| API | http://localhost:8000/docs |
+| Grafana (first login: admin / admin) | http://localhost:3000 |
+
+To change the web page and see the result live, you need Node.js 22.12 or newer:
 
     cd frontend
     npm install
     npm run dev
 
-| Page | Address |
-|---|---|
-| React web page | http://localhost:5173 |
-| Streamlit dashboard | http://localhost:8501 |
-| API | http://localhost:8000/docs |
-| Grafana (first login: admin / admin) | http://localhost:3000 |
+Then open http://localhost:5173.
 
 To try only the API, use the published image:
 
@@ -88,8 +90,8 @@ To try only the API, use the published image:
 ## CI/CD
 
 On each push to `main`, GitHub Actions generates the data, trains the model, runs the
-tests, builds the front end and the API image and checks that the container answers. Only then does it
-publish the image to GitHub Container Registry.
+tests, builds the API and web page images, and checks that they answer together. Only
+then does it publish both images to GitHub Container Registry.
 
 ## Monitoring
 

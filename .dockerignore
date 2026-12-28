@@ -1,0 +1,5 @@
+# The API image needs only these files
+*
+!requirements-api.txt
+!api.py
+!model.cbm

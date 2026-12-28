@@ -11,6 +11,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/predictive-maintenance-api
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/predictive-maintenance-web
 
 jobs:
   test:
@@ -28,28 +29,28 @@ jobs:
           python train_model.py
       - name: Run tests
         run: pytest -v
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-      - name: Build the front end
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
       - name: Build the API image
         run: docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
-      - name: Check that the container answers
+      - name: Build the web page image
+        run: docker build -t "$WEB_IMAGE:latest" -t "$WEB_IMAGE:${{ github.sha }}" frontend
+      - name: Check that the containers answer
         run: |
-          docker run -d --name api -p 8000:8000 "$IMAGE:latest"
+          docker network create app
+          docker run -d --name api --network app "$IMAGE:latest"
+          docker run -d --name web --network app -p 8080:80 "$WEB_IMAGE:latest"
+          # The page asks nginx, and nginx asks the API
           curl --fail --silent --show-error --max-time 10 \
             --retry 15 --retry-delay 2 --retry-all-errors \
             -H "Content-Type: application/json" \
             -d '{"temperature": 89, "vibration": 6.8, "pressure": 5.1}' \
-            http://localhost:8000/predict || { docker logs api; exit 1; }
+            http://localhost:8080/predict || { docker logs api; docker logs web; exit 1; }
+          curl --fail --silent --show-error http://localhost:8080/ | grep "Predictive Maintenance"
       # Publish only from main, never from a pull request
       - name: Log in to GitHub's container registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Publish the API image
+      - name: Publish the images
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker push --all-tags "$IMAGE"
+        run: |
+          docker push --all-tags "$IMAGE"
+          docker push --all-tags "$WEB_IMAGE"
