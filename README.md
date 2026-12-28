@@ -67,4 +67,4 @@ Then open http://localhost:8000/docs.
 - [x] Kubernetes
 - [ ] Terraform
 
-![alt text](image-2.png)
+
