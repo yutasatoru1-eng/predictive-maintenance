@@ -39,6 +39,15 @@ To go back to the original model:
 `docker compose up -d` also starts Prometheus and Grafana. Open http://localhost:3000
 (first login: admin / admin) and choose the "Predictive Maintenance API" dashboard.
 
+### Run the API on Kubernetes
+
+    kubectl apply -f k8s/
+    kubectl get pods
+    kubectl port-forward service/api 8001:8000
+
+Then open http://localhost:8001/docs. Kubernetes keeps 2 copies running and replaces
+any that stops. `kubectl delete -f k8s/` removes everything.
+
 ### Run only the API, from the published image
 
     docker run --rm -p 8000:8000 ghcr.io/yutasatoru1-eng/predictive-maintenance-api:latest
@@ -55,6 +64,7 @@ Then open http://localhost:8000/docs.
 - [x] Drift detection
 - [x] Retraining, approved by a person
 - [x] Monitoring with Prometheus and Grafana
-- [ ] Kubernetes, Terraform
+- [x] Kubernetes
+- [ ] Terraform
 
 ![alt text](image-2.png)
