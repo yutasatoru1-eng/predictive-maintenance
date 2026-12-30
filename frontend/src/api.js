@@ -10,6 +10,10 @@ export function getReadings() {
   return getJson("/readings");
 }
 
+export function getAlerts() {
+  return getJson("/alerts");
+}
+
 export function predict({ temperature, vibration, pressure }) {
   return getJson("/predict", {
     method: "POST",

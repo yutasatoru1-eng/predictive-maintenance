@@ -1,9 +1,16 @@
 import json
 import os
+from collections import defaultdict
 
 import psycopg2
+import requests
 from dotenv import load_dotenv
 from kafka import KafkaConsumer
+
+from alert_rules import AlertTracker
+
+API_URL = "http://localhost:8000/predict"
+SENSORS = ["temperature", "vibration", "pressure"]
 
 load_dotenv()  # reads .env
 
@@ -27,6 +34,32 @@ cursor.execute("""
     )
 """)
 
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS alerts (
+        time TIMESTAMP,
+        machine_id TEXT,
+        probability REAL,
+        temperature REAL,
+        vibration REAL,
+        pressure REAL
+    )
+""")
+
+
+def predict(reading):
+    """Ask the API about one reading. Returns None if it does not answer."""
+    try:
+        response = requests.post(
+            API_URL, json={s: reading[s] for s in SENSORS}, timeout=2
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException:
+        return None
+
+
+trackers = defaultdict(AlertTracker)  # one per machine
+
 consumer = KafkaConsumer(
     "sensors",
     bootstrap_servers="localhost:9092",
@@ -43,3 +76,14 @@ for message in consumer:
         (r["time"], r["machine_id"], r["temperature"], r["vibration"], r["pressure"]),
     )
     print("Saved", r["time"])
+
+    prediction = predict(r)
+    if prediction is None:
+        print("API unreachable: reading saved, but not checked")
+    elif trackers[r["machine_id"]].is_new(prediction["alert"]):
+        cursor.execute(
+            "INSERT INTO alerts VALUES (%s, %s, %s, %s, %s, %s)",
+            (r["time"], r["machine_id"], prediction["failure_probability"],
+             r["temperature"], r["vibration"], r["pressure"]),
+        )
+        print("ALERT", r["machine_id"])

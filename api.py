@@ -4,6 +4,7 @@ import psycopg2
 from catboost import CatBoostClassifier
 from fastapi import FastAPI, HTTPException
 from prometheus_client import Counter, Gauge, make_asgi_app
+from psycopg2.extras import RealDictCursor
 from pydantic import BaseModel
 
 app = FastAPI(title="Predictive Maintenance API")
@@ -24,9 +25,8 @@ class Reading(BaseModel):
     pressure: float
 
 
-@app.get("/readings")
-def readings():
-    """The last 60 readings, oldest first."""
+def query(sql):
+    """Run a SELECT and return a list of dictionaries."""
     try:
         db = psycopg2.connect(
             host=os.getenv("DB_HOST", "localhost"),
@@ -39,18 +39,29 @@ def readings():
     except psycopg2.OperationalError:
         raise HTTPException(status_code=503, detail="Database unavailable")
     try:
-        with db.cursor() as cursor:
-            cursor.execute(
-                "SELECT time, temperature, vibration, pressure "
-                "FROM readings ORDER BY time DESC LIMIT 60"
-            )
-            rows = cursor.fetchall()
+        with db.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(sql)
+            return cursor.fetchall()
     except psycopg2.errors.UndefinedTable:  # the consumer has not started yet
-        rows = []
+        return []
     finally:
         db.close()
-    names = ["time", "temperature", "vibration", "pressure"]
-    return [dict(zip(names, row)) for row in reversed(rows)]
+
+
+@app.get("/readings")
+def readings():
+    """The last 60 readings, oldest first."""
+    rows = query(
+        "SELECT time, temperature, vibration, pressure "
+        "FROM readings ORDER BY time DESC LIMIT 60"
+    )
+    return rows[::-1]
+
+
+@app.get("/alerts")
+def alerts():
+    """The last 20 alerts, newest first."""
+    return query("SELECT * FROM alerts ORDER BY time DESC LIMIT 20")
 
 
 @app.post("/predict")

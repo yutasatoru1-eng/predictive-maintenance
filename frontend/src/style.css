@@ -93,3 +93,40 @@ h2 {
   font-size: 28px;
   font-weight: 600;
 }
+
+.history {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-top: 1px solid var(--grid);
+  text-align: left;
+}
+
+th {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

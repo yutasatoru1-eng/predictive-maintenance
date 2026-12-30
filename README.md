@@ -17,6 +17,7 @@ flowchart LR
     simulator[Simulator] --> kafka[Kafka]
     kafka --> consumer[Consumer]
     consumer --> db[(PostgreSQL)]
+    consumer <-->|prediction| api
     db --> dashboard[Streamlit dashboard]
     dashboard <-->|prediction| api[FastAPI + CatBoost]
     db --> api
@@ -30,9 +31,9 @@ flowchart LR
 |---|---|
 | `simulator.py` | Sends temperature, vibration and pressure every second until the machine fails |
 | Kafka | Carries the readings and keeps them if a reader stops |
-| `consumer.py` | Saves the readings in PostgreSQL |
-| `api.py` | Serves the model and the latest readings |
-| `frontend/` | React web page: status, live charts and alert |
+| `consumer.py` | Saves the readings in PostgreSQL, asks the API about each one and records alerts |
+| `api.py` | Serves the model, the latest readings and the alert history |
+| `frontend/` | React web page: status, live charts and alert history |
 | `dashboard.py` | Shows the machine's status live |
 | `drift.py` | Checks that recent readings still look like the training data |
 | `retrain.py` | Trains a new model and keeps it only if it is clearly better |
