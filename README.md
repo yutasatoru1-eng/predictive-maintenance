@@ -29,11 +29,11 @@ flowchart LR
 
 | Part | Role |
 |---|---|
-| `simulator.py` | Sends temperature, vibration and pressure every second until the machine fails |
+| `simulator.py` | Three machines send temperature, vibration and pressure every second until they fail |
 | Kafka | Carries the readings and keeps them if a reader stops |
 | `consumer.py` | Saves the readings in PostgreSQL, asks the API about each one and records alerts |
 | `api.py` | Serves the model, the latest readings and the alert history |
-| `frontend/` | React web page: status, live charts and alert history |
+| `frontend/` | React web page: status of each machine, live charts and alert history |
 | `dashboard.py` | Shows the machine's status live |
 | `drift.py` | Checks that recent readings still look like the training data |
 | `retrain.py` | Trains a new model and keeps it only if it is clearly better |
@@ -63,7 +63,7 @@ You need Docker and Python 3.12. Create a `.env` file containing
     python train_model.py
     docker compose up -d --build
 
-Then start a machine:
+Then start the three machines:
 
     python simulator.py
 
@@ -104,9 +104,9 @@ Drift means the live data no longer looks like the training data. `drift.py` com
 readings at the same pressure, because 80 degrees is normal on a worn machine but
 strange on a new one.
 
-    python simulator.py --drift         # a sensor that reads 5 degrees too high
-    python simulator.py --heavy-load    # a machine that really works harder
-    python drift.py                     # checks the last 50 readings
+    python simulator.py --drift         # the sensor of M1 reads 5 degrees too high
+    python simulator.py --heavy-load    # all machines really work harder
+    python drift.py                     # checks the last 50 readings of each machine
 
 | Situation | Temperature | Vibration | What to do |
 |---|---|---|---|
@@ -145,7 +145,7 @@ Or with Terraform, in a separate namespace:
 ## Limits
 
 - The data is simulated, so the results say nothing about real machines.
-- Only one machine is simulated live.
+- Only three machines are simulated live.
 - The drift check uses pressure as its reference, so a broken pressure sensor would
   make the other two look wrong.
 - A retrained model runs locally only. The pipeline always trains on the normal data.
@@ -154,4 +154,4 @@ Or with Terraform, in a separate namespace:
 ## Next steps
 
 - Test the approach on a public dataset, such as NASA's turbofan engine data
-- Follow several machines at once
+- Add a login and host the page online

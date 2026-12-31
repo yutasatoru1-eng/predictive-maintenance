@@ -11,7 +11,7 @@ API_URL = "http://localhost:8000/predict"
 SENSORS = ["temperature", "vibration", "pressure"]
 
 
-def latest_readings():
+def latest_readings(machine):
     db = psycopg2.connect(
         host="localhost",
         port=5434,
@@ -23,7 +23,8 @@ def latest_readings():
         with db.cursor() as cursor:
             cursor.execute(
                 "SELECT time, temperature, vibration, pressure "
-                "FROM readings ORDER BY time DESC LIMIT 60"
+                "FROM readings WHERE machine_id = %s ORDER BY time DESC LIMIT 60",
+                (machine,),
             )
             rows = cursor.fetchall()
     finally:
@@ -33,8 +34,8 @@ def latest_readings():
 
 
 @st.fragment(run_every=2)  # refresh every 2 seconds
-def live_view():
-    data = latest_readings()
+def live_view(machine):
+    data = latest_readings(machine)
     if data.empty:
         st.info("No readings yet. Start the consumer and the simulator.")
         return
@@ -44,7 +45,9 @@ def live_view():
 
     try:
         response = requests.post(
-            API_URL, json={s: float(last[s]) for s in SENSORS}, timeout=2
+            API_URL,
+            json={"machine_id": machine} | {s: float(last[s]) for s in SENSORS},
+            timeout=2,
         )
         response.raise_for_status()
         result = response.json()
@@ -62,4 +65,4 @@ def live_view():
 
 
 st.title("Predictive Maintenance Dashboard")
-live_view()
+live_view(st.selectbox("Machine", ["M1", "M2", "M3"]))

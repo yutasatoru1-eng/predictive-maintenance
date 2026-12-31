@@ -198,7 +198,7 @@
             "uid": "prometheus"
           },
           "expr": "failure_probability",
-          "legendFormat": "Failure probability"
+          "legendFormat": "{{machine}}"
         }
       ],
       "fieldConfig": {

@@ -12,7 +12,7 @@ from alert_rules import AlertTracker
 # On your PC the defaults are used; Docker Compose sets its own addresses
 API_URL = os.getenv("API_URL", "http://localhost:8000/predict")
 KAFKA_SERVER = os.getenv("KAFKA_SERVER", "localhost:9092")
-SENSORS = ["temperature", "vibration", "pressure"]
+FIELDS = ["machine_id", "temperature", "vibration", "pressure"]
 
 load_dotenv()  # reads .env
 
@@ -36,6 +36,11 @@ cursor.execute("""
     )
 """)
 
+# Finds the latest readings of one machine quickly
+cursor.execute(
+    "CREATE INDEX IF NOT EXISTS readings_by_machine ON readings (machine_id, time DESC)"
+)
+
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS alerts (
         time TIMESTAMP,
@@ -52,7 +57,7 @@ def predict(reading):
     """Ask the API about one reading. Returns None if it does not answer."""
     try:
         response = requests.post(
-            API_URL, json={s: reading[s] for s in SENSORS}, timeout=2
+            API_URL, json={f: reading[f] for f in FIELDS}, timeout=2
         )
         response.raise_for_status()
         return response.json()

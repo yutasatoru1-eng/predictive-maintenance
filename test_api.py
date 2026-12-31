@@ -41,5 +41,6 @@ def test_predictions_are_counted():
 def test_readings_without_a_database(monkeypatch):
     monkeypatch.setenv("DB_HOST", "localhost")
     monkeypatch.setenv("DB_PORT", "1")  # nothing listens here
-    assert client.get("/readings").status_code == 503
+    assert client.get("/readings?machine=M1").status_code == 503
+    assert client.get("/machines").status_code == 503
     assert client.get("/alerts").status_code == 503

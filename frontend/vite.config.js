@@ -6,5 +6,5 @@ const api = "http://127.0.0.1:8000";
 export default defineConfig({
   plugins: [react()],
   // Pass these addresses on to the FastAPI backend
-  server: { proxy: { "/readings": api, "/alerts": api, "/predict": api } },
+  server: { proxy: { "/machines": api, "/readings": api, "/alerts": api, "/predict": api } },
 });
