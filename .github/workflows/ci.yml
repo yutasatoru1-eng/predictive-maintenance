@@ -33,6 +33,8 @@ jobs:
         run: docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
       - name: Build the web page image
         run: docker build -t "$WEB_IMAGE:latest" -t "$WEB_IMAGE:${{ github.sha }}" frontend
+      - name: Build the consumer image
+        run: docker build -f Dockerfile.consumer -t consumer .
       - name: Check that the containers answer
         run: |
           docker network create app

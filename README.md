@@ -63,11 +63,11 @@ You need Docker and Python 3.12. Create a `.env` file containing
     python train_model.py
     docker compose up -d --build
 
-Start these in three terminals:
+Then start a machine:
 
-    python consumer.py
-    streamlit run dashboard.py
     python simulator.py
+
+The Streamlit dashboard is optional: `streamlit run dashboard.py`.
 
 | Page | Address |
 |---|---|
@@ -91,8 +91,8 @@ To try only the API, use the published image:
 ## CI/CD
 
 On each push to `main`, GitHub Actions generates the data, trains the model, runs the
-tests, builds the API and web page images, and checks that they answer together. Only
-then does it publish both images to GitHub Container Registry.
+tests, builds the Docker images, and checks that the API and web page answer together.
+Only then does it publish those two images to GitHub Container Registry.
 
 ## Monitoring
 

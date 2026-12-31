@@ -9,14 +9,16 @@ from kafka import KafkaConsumer
 
 from alert_rules import AlertTracker
 
-API_URL = "http://localhost:8000/predict"
+# On your PC the defaults are used; Docker Compose sets its own addresses
+API_URL = os.getenv("API_URL", "http://localhost:8000/predict")
+KAFKA_SERVER = os.getenv("KAFKA_SERVER", "localhost:9092")
 SENSORS = ["temperature", "vibration", "pressure"]
 
 load_dotenv()  # reads .env
 
 db = psycopg2.connect(
-    host="localhost",
-    port=5434,
+    host=os.getenv("DB_HOST", "localhost"),
+    port=os.getenv("DB_PORT", "5434"),
     dbname="maintenance",
     user="postgres",
     password=os.getenv("POSTGRES_PASSWORD"),
@@ -62,28 +64,33 @@ trackers = defaultdict(AlertTracker)  # one per machine
 
 consumer = KafkaConsumer(
     "sensors",
-    bootstrap_servers="localhost:9092",
+    bootstrap_servers=KAFKA_SERVER,
     group_id="db-writer",
     auto_offset_reset="earliest",
+    enable_auto_commit=False,  # we confirm each message ourselves, once saved
     value_deserializer=lambda m: json.loads(m.decode("utf-8")),
 )
 
 print("Waiting for readings...")
-for message in consumer:
-    r = message.value
-    cursor.execute(
-        "INSERT INTO readings VALUES (%s, %s, %s, %s, %s)",
-        (r["time"], r["machine_id"], r["temperature"], r["vibration"], r["pressure"]),
-    )
-    print("Saved", r["time"])
-
-    prediction = predict(r)
-    if prediction is None:
-        print("API unreachable: reading saved, but not checked")
-    elif trackers[r["machine_id"]].is_new(prediction["alert"]):
+try:
+    for message in consumer:
+        r = message.value
         cursor.execute(
-            "INSERT INTO alerts VALUES (%s, %s, %s, %s, %s, %s)",
-            (r["time"], r["machine_id"], prediction["failure_probability"],
-             r["temperature"], r["vibration"], r["pressure"]),
+            "INSERT INTO readings VALUES (%s, %s, %s, %s, %s)",
+            (r["time"], r["machine_id"], r["temperature"], r["vibration"], r["pressure"]),
         )
-        print("ALERT", r["machine_id"])
+        print("Saved", r["time"])
+        consumer.commit()  # tell Kafka that this message is done
+
+        prediction = predict(r)
+        if prediction is None:
+            print("API unreachable: reading saved, but not checked")
+        elif trackers[r["machine_id"]].is_new(prediction["alert"]):
+            cursor.execute(
+                "INSERT INTO alerts VALUES (%s, %s, %s, %s, %s, %s)",
+                (r["time"], r["machine_id"], prediction["failure_probability"],
+                 r["temperature"], r["vibration"], r["pressure"]),
+            )
+            print("ALERT", r["machine_id"])
+finally:
+    consumer.close()  # lets the next consumer take over without waiting

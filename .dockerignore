@@ -1,5 +1,8 @@
-# The API image needs only these files
+# The API and consumer images need only these files
 *
 !requirements-api.txt
 !api.py
 !model.cbm
+!requirements-consumer.txt
+!consumer.py
+!alert_rules.py
