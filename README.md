@@ -8,7 +8,7 @@ predicts whether a machine is about to fail, and shows an alert before it does.
 The sensor data is simulated. The goal is to practise the whole path of a machine
 learning system: streaming, model, API, automated delivery and monitoring.
 
-![Web page showing an alert on a worn machine and the alert history](docs/web.png)
+![Web page showing three machines, one about to fail, with its charts and the alert history](docs/web.png)
 
 ## How it works
 
