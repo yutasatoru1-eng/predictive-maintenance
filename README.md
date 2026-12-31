@@ -64,10 +64,16 @@ test engine, where 25 of 100 were in danger:
 | Method | Precision | Recall |
 |---|---|---|
 | Best rule on one sensor | 0.69 | 0.80 |
-| CatBoost model | 0.89 | 0.64 |
+| CatBoost, one flight at a time | 0.89 | 0.64 |
+| CatBoost, with the trend of the last flights | 0.91 | 0.84 |
 
-The model gives 2 false alarms instead of 9, but misses 9 engines in danger instead of 5.
-The 9 missed engines still had 18 to 28 flights left.
+A model that sees one flight at a time misses 9 of the 25 engines in danger. Giving it each
+sensor's average over 20 flights, and how much that average changed, brings this down to 4,
+with only 2 false alarms (the simple rule gives 9). The 4 missed engines still had 18 to 29
+flights left.
+
+I chose the trend and the alert limit using only the training engines, aiming to catch 90% of
+dangerous flights. The test engines gave less: 84% on their last flight, 75% over all flights.
 
     python nasa_engines.py
 
@@ -172,5 +178,5 @@ Or with Terraform, in a separate namespace:
 
 ## Next steps
 
-- Catch more of the NASA engines in danger, using the trend of the last flights
+- Give the live model the trend of the last readings too, as in the NASA test
 - Add a login and host the page online
