@@ -53,6 +53,24 @@ The rule catches every dangerous reading but is wrong about two times out of thr
 alerts are far more reliable, but it misses about one dangerous reading in four. These
 numbers come from one run and change a little each time, because the data is random.
 
+### Test on NASA engine data
+
+I also tested the approach on [NASA's turbofan engine data](https://data.nasa.gov/docs/legacy/CMAPSSData.zip)
+(C-MAPSS, FD001), a public benchmark. These engines have 21 sensors, so a new model is trained
+the same way: 100 engines train it and 100 others test it. The question is
+whether an engine has 30 flights or fewer left. Results on the last known flight of each
+test engine, where 25 of 100 were in danger:
+
+| Method | Precision | Recall |
+|---|---|---|
+| Best rule on one sensor | 0.69 | 0.80 |
+| CatBoost model | 0.89 | 0.64 |
+
+The model gives 2 false alarms instead of 9, but misses 9 engines in danger instead of 5.
+The 9 missed engines still had 18 to 28 flights left.
+
+    python nasa_engines.py
+
 ## Run it
 
 You need Docker and Python 3.12. Create a `.env` file containing
@@ -144,7 +162,8 @@ Or with Terraform, in a separate namespace:
 
 ## Limits
 
-- The data is simulated, so the results say nothing about real machines.
+- The live system uses simulated machines. NASA's engine data is also produced by a
+  simulator, though a much more detailed one, so nothing was tested on a real machine.
 - Only three machines are simulated live.
 - The drift check uses pressure as its reference, so a broken pressure sensor would
   make the other two look wrong.
@@ -153,5 +172,5 @@ Or with Terraform, in a separate namespace:
 
 ## Next steps
 
-- Test the approach on a public dataset, such as NASA's turbofan engine data
+- Catch more of the NASA engines in danger, using the trend of the last flights
 - Add a login and host the page online

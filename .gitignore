@@ -7,3 +7,4 @@ training_data.csv
 *.tfstate.*
 node_modules/
 frontend/dist/
+nasa_data.zip
